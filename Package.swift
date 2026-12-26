@@ -8,7 +8,7 @@ let localPatchCore = ["PatchCore", "../PatchCore"].first { path in
     FileManager.default.fileExists(atPath: root.appendingPathComponent(path + "/Package.swift").path)
 }
 let patchCore: Package.Dependency = localPatchCore.map { .package(path: $0) }
-    ?? .package(url: "https://github.com/SillyDevices/PatchCore.git", from: "0.5.0")
+    ?? .package(url: "https://github.com/SillyDevices/PatchCore.git", from: "0.6.0")
 
 let package = Package(
     name: "PatchCoreSampleLibrary",

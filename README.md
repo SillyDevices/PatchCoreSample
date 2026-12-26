@@ -4,9 +4,22 @@ Mono PCM playback for [PatchCore](https://github.com/SillyDevices/PatchCore) on 
 
 The application decodes audio, chooses slot numbers, keeps persistent resource keys and translates a score or tempo map to absolute render frames. The library does not parse scores, stream files, loop, shift pitch or provide stereo playback.
 
+## Dependencies
+
+Use the following coordinates in the application's `commonMain` dependencies. For an unpublished version, [connect a local checkout](#connect-a-local-checkout) with the same coordinates.
+
+```kotlin
+implementation("com.sillydevices.patchcore:patchcore:0.6.0")
+implementation("com.sillydevices.patchcore:patchcore-sample:0.1.1")
+```
+
+Gradle selects `patchcore-sample-android`, `patchcore-sample-iosarm64`, `patchcore-sample-iossimulatorarm64` or `patchcore-sample-iosx64` for the target. On Android, `patchcore-sample-android-jni` supplies the runtime libraries transitively. Only C++ consumers need to enable Prefab and depend directly on `patchcore-sample-android-cpp`.
+
+On iOS, link the **PatchCoreWrapper** and **PatchCoreSampleWrapper** Swift package products in Xcode; the Kotlin cinterops supply declarations, not the C++ binaries.
+
 ## Connect a local checkout
 
-Use matching source revisions of PatchCore and its native extensions. The build targets the PatchCore 0.5.0 API, including `DiscreteUserInput`, `ScheduledTriggerModule`, `SynthLifetime`, propagation of disconnected values through `expose` and mixing only active polyphonic voices. Do not mix old native binaries with newer headers. PatchCoreExperimental is **not** required.
+Use matching source revisions of PatchCore and its native extensions. The build targets the PatchCore 0.6.0 API, including `DiscreteUserInput`, `ScheduledTriggerModule`, `SynthLifetime`, propagation of disconnected values through `expose` and mixing only active polyphonic voices. Do not mix old native binaries with newer headers. PatchCoreExperimental is **not** required.
 
 When building this project directly, Gradle and SwiftPM look for `PatchCore/` and then `../PatchCore/`. Without a local checkout, the corresponding Maven artifacts and Swift package release must exist. The native test targets use GoogleTest from the local PatchCore checkout.
 
@@ -15,31 +28,23 @@ For development with sibling projects, put the following in the **application's*
 ```kotlin
 includeBuild("PatchCore") {
     dependencySubstitution {
-        substitute(module("com.sillydevices.patchcore:native-android")).using(project(":PatchCore"))
-        substitute(module("com.sillydevices.patchcore:android-jni")).using(project(":PatchCoreAndroidNative"))
-        substitute(module("com.sillydevices.patchcore:patchcore-multiplatform"))
+        substitute(module("com.sillydevices.patchcore:patchcore-android-cpp")).using(project(":PatchCore"))
+        substitute(module("com.sillydevices.patchcore:patchcore-android-jni")).using(project(":PatchCoreAndroidNative"))
+        substitute(module("com.sillydevices.patchcore:patchcore"))
             .using(project(":PatchCoreMultiplatform"))
     }
 }
 includeBuild("PatchCoreSample") {
     dependencySubstitution {
-        substitute(module("com.sillydevices.patchcore:native-android-sample")).using(project(":PatchCore-Sample"))
-        substitute(module("com.sillydevices.patchcore:android-jni-sample"))
+        substitute(module("com.sillydevices.patchcore:patchcore-sample-android-cpp"))
+            .using(project(":PatchCore-Sample"))
+        substitute(module("com.sillydevices.patchcore:patchcore-sample-android-jni"))
             .using(project(":PatchCoreSampleAndroidNative"))
-        substitute(module("com.sillydevices.patchcore:patchcore-multiplatform-sample"))
+        substitute(module("com.sillydevices.patchcore:patchcore-sample"))
             .using(project(":PatchCoreMultiplatform-Sample"))
     }
 }
 ```
-
-In the application's `commonMain` dependencies:
-
-```kotlin
-implementation("com.sillydevices.patchcore:patchcore-multiplatform:0.5.0")
-implementation("com.sillydevices.patchcore:patchcore-multiplatform-sample:0.1.0")
-```
-
-This is the local build coordinate, not a claim that a release is available remotely. Android receives the JNI runtime transitively. Enable Prefab in the consumer only if its own C++ code uses the native API. On iOS, link the **PatchCoreWrapper** and **PatchCoreSampleWrapper** Swift package products in Xcode; the Kotlin cinterops supply declarations, not the C++ binaries.
 
 ## Play a hit
 
@@ -172,7 +177,7 @@ bash PatchCoreSampleTest/ios/run.sh
 
 ## Upload to Maven Central
 
-The [release workflow](.github/workflows/publish.yml) runs on a pushed `vX.Y.Z` tag in **PatchCoreSample**, not on a push to `main`. Set `VERSION_NAME` in `gradle.properties` before tagging (e.g. `0.1.0` → `v0.1.0`). The tag and version must match. Restrict creation of release tags to trusted maintainers.
+The [release workflow](.github/workflows/publish.yml) runs on a pushed `vX.Y.Z` tag in **PatchCoreSample**, not on a push to `main`. Set `VERSION_NAME` in `gradle.properties` before tagging (e.g. `0.1.1` → `v0.1.1`). The tag and version must match. Restrict creation of release tags to trusted maintainers.
 
 Configure these GitHub Actions secrets for this repository:
 

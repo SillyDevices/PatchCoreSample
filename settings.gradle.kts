@@ -26,10 +26,10 @@ if (gradle.parent == null) {
     if (patchCoreDirectory != null) {
         includeBuild(patchCoreDirectory) {
             dependencySubstitution {
-                substitute(module("com.sillydevices.patchcore:native-android")).using(project(":PatchCore"))
-                substitute(module("com.sillydevices.patchcore:android-jni")).using(project(":PatchCoreAndroidNative"))
+                substitute(module("com.sillydevices.patchcore:patchcore-android-cpp")).using(project(":PatchCore"))
+                substitute(module("com.sillydevices.patchcore:patchcore-android-jni")).using(project(":PatchCoreAndroidNative"))
                 listOf("", "-android", "-iosx64", "-iosarm64", "-iossimulatorarm64").forEach { suffix ->
-                    substitute(module("com.sillydevices.patchcore:patchcore-multiplatform$suffix"))
+                    substitute(module("com.sillydevices.patchcore:patchcore$suffix"))
                         .using(project(":PatchCoreMultiplatform"))
                 }
             }
