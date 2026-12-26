@@ -50,7 +50,7 @@ dependencies {
 }
 
 mavenPublishing {
-    coordinates(artifactId = "native-android-sample")
+    coordinates(artifactId = "patchcore-sample-android-cpp")
     pom {
         name.set("PatchCore-Sample")
         description.set("C++ sample provider and one-shot player for PatchCore (Prefab)")

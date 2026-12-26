@@ -72,7 +72,7 @@ kotlin {
 }
 
 mavenPublishing {
-    coordinates(artifactId = "patchcore-multiplatform-sample")
+    coordinates(artifactId = "patchcore-sample")
     pom {
         name.set("PatchCoreMultiplatform-Sample")
         description.set("Kotlin Multiplatform sample playback for PatchCore")
