@@ -1,0 +1,24 @@
+[versions]
+patchcore = "0.5.0"
+kotlin = "2.4.20"
+androidGradlePlugin = "9.4.1"
+ndk = "27.2.12479018"
+cmake = "3.22.1"
+junit = "4.13.2"
+androidxJunit = "1.2.1"
+espressoCore = "3.6.1"
+
+[libraries]
+patchcore-native = { module = "com.sillydevices.patchcore:native-android", version.ref = "patchcore" }
+patchcore-android-jni = { module = "com.sillydevices.patchcore:android-jni", version.ref = "patchcore" }
+patchcore-multiplatform = { module = "com.sillydevices.patchcore:patchcore-multiplatform", version.ref = "patchcore" }
+kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
+junit = { module = "junit:junit", version.ref = "junit" }
+androidx-junit = { module = "androidx.test.ext:junit", version.ref = "androidxJunit" }
+androidx-espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "espressoCore" }
+
+[plugins]
+vanniktech-maven-publish = { id = "com.vanniktech.maven.publish", version = "0.36.0" }
+android-library = { id = "com.android.library", version.ref = "androidGradlePlugin" }
+android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "androidGradlePlugin" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

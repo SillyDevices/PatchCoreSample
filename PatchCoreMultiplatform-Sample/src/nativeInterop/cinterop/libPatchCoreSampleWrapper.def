@@ -1,0 +1,3 @@
+language = Objective-C
+headers = SampleWrapper.h
+package = com.sillydevices.patchcore.sample.ios.wrappers

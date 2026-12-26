@@ -1,0 +1,5 @@
+package = sampletest
+---
+#include <stdint.h>
+#include <stdbool.h>
+bool renderSampleBlock(uintptr_t pointer, float* result, int count);

@@ -1,0 +1,86 @@
+name: Upload to Maven Central
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maven-central-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Check release tag and read build versions
+        id: versions
+        shell: bash
+        run: |
+          version=$(awk -F= '$1 == "VERSION_NAME" {print $2}' gradle.properties)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Expected a stable release tag matching VERSION_NAME (v$version)"
+            exit 1
+          fi
+          for key in patchcore ndk cmake; do
+            value=$(awk -v key="$key" -F'"' '$1 ~ "^" key "[[:space:]]*=[[:space:]]*$" {print $2}' gradle/libs.versions.toml)
+            [[ "$value" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Invalid $key version"; exit 1; }
+            echo "$key=$value" >> "$GITHUB_OUTPUT"
+          done
+
+      # Keep the test checkout outside the paths used for Gradle dependency substitution.
+      - name: Check out matching PatchCore and GoogleTest for native tests
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: SillyDevices/PatchCore
+          ref: v${{ steps.versions.outputs.patchcore }}
+          path: build/patchcore-source
+          submodules: true
+          persist-credentials: false
+
+      - name: Run native sample tests
+        run: |
+          cmake -S PatchCoreSampleTest/host -B build/host -DPATCHCORE_SOURCE_DIR="$PWD/build/patchcore-source"
+          cmake --build build/host --parallel 4
+          ctest --test-dir build/host --output-on-failure --no-tests=error
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: >-
+            platforms;android-35 build-tools;36.0.0
+            ndk;${{ steps.versions.outputs.ndk }} cmake;${{ steps.versions.outputs.cmake }}
+          log-accepted-android-sdk-licenses: false
+
+      - name: Run Kotlin host tests
+        run: ./gradlew :PatchCoreMultiplatform-Sample:testAndroidHostTest
+
+      - name: Sign and upload one deployment for manual release
+        env:
+          ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.SIGNING_IN_MEMORY_KEY_ID }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_IN_MEMORY_KEY_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_IN_MEMORY_KEY }}
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+        run: |
+          : "${ORG_GRADLE_PROJECT_signingInMemoryKeyId:?Missing SIGNING_IN_MEMORY_KEY_ID}"
+          : "${ORG_GRADLE_PROJECT_signingInMemoryKey:?Missing SIGNING_IN_MEMORY_KEY}"
+          : "${ORG_GRADLE_PROJECT_mavenCentralUsername:?Missing MAVEN_CENTRAL_USERNAME}"
+          : "${ORG_GRADLE_PROJECT_mavenCentralPassword:?Missing MAVEN_CENTRAL_PASSWORD}"
+          ./gradlew --no-configuration-cache --no-daemon \
+            :PatchCore-Sample:publishToMavenCentral \
+            :PatchCoreSampleAndroidNative:publishToMavenCentral \
+            :PatchCoreMultiplatform-Sample:publishToMavenCentral
