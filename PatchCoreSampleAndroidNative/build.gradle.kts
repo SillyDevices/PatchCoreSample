@@ -52,7 +52,7 @@ dependencies {
 }
 
 mavenPublishing {
-    coordinates(artifactId = "android-jni-sample")
+    coordinates(artifactId = "patchcore-sample-android-jni")
     pom {
         name.set("PatchCoreSampleAndroidNative")
         description.set("Android JNI bindings for PatchCoreSample")
